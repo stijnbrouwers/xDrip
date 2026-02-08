@@ -106,6 +106,9 @@ public class Treatments extends Model {
     @Expose
     @Column(name = "created_at")
     public String created_at;
+    @Expose
+    @Column(name = "absolute")
+    public double absolute;
 
     // don't access this directly use getInsulinInjections()
     private List<InsulinInjection> insulinInjections = null;
@@ -209,7 +212,6 @@ public class Treatments extends Model {
         return injections;
     }
 
-
     public void setInsulinJSON(String json) {
         if ((json == null) || json.isEmpty())
             json = "[]";
@@ -237,18 +239,22 @@ public class Treatments extends Model {
     public static synchronized Treatments create(final double carbs, final double insulinSum, final long timestamp, final String suggested_uuid) {
 
         if (MultipleInsulins.isEnabled()) {
-            return create(carbs, insulinSum, convertLegacyDoseToBolusInjectionList(insulinSum), timestamp, suggested_uuid);
+            return create(carbs, insulinSum, convertLegacyDoseToBolusInjectionList(insulinSum), timestamp, suggested_uuid,0);
         } else {
-            return create(carbs, insulinSum, null, timestamp, suggested_uuid);
+            return create(carbs, insulinSum, null, timestamp, suggested_uuid,0);
         }
 
     }
 
     public static synchronized Treatments create(final double carbs, final double insulinSum, final List<InsulinInjection> insulin, long timestamp) {
-        return create(carbs, insulinSum, insulin, timestamp, null);
+        return create(carbs, insulinSum, insulin, timestamp, null,0);
     }
 
     public static synchronized Treatments create(final double carbs, final double insulinSum, final List<InsulinInjection> insulin, long timestamp, String suggested_uuid) {
+        return create(carbs, insulinSum, insulin, timestamp, suggested_uuid, 0);
+    }
+
+    public static synchronized Treatments create(final double carbs, final double insulinSum, final List<InsulinInjection> insulin, long timestamp, String suggested_uuid,double absolute) {
         final long future_seconds = (timestamp - JoH.tsl()) / 1000;
         // if treatment more than 1 hour in the future
         if (future_seconds > (60 * 60)) {
@@ -263,10 +269,10 @@ public class Treatments extends Model {
                     + carbs + " g " + context.getString(R.string.carbs) + " / "
                     + insulinSum + " " + context.getString(R.string.units), (int) future_seconds, 34026);
         }
-        return create(carbs, insulinSum, insulin, timestamp, -1, suggested_uuid);
+        return create(carbs, insulinSum, insulin, timestamp, -1, suggested_uuid,absolute);
     }
 
-    public static synchronized Treatments create(final double carbs, final double insulinSum, final List<InsulinInjection> insulin, long timestamp, double position, String suggested_uuid) {
+    public static synchronized Treatments create(final double carbs, final double insulinSum, final List<InsulinInjection> insulin, long timestamp, double position, String suggested_uuid,double absolute) {
         // TODO sanity check values
         Log.d(TAG, "Creating treatment: " +
                 "Insulin: " + insulinSum + " / " +
@@ -275,7 +281,7 @@ public class Treatments extends Model {
                         ? " " + "uuid: " + suggested_uuid
                         : ""));
 
-        if ((carbs == 0) && (insulinSum == 0)) return null;
+        if ((carbs == 0) && (insulinSum == 0) && (absolute == 0)) return null;
 
         if (timestamp == 0) {
             timestamp = new Date().getTime();
@@ -295,6 +301,7 @@ public class Treatments extends Model {
         treatment.timestamp = timestamp;
         treatment.created_at = DateUtil.toISOString(timestamp);
         treatment.uuid = suggested_uuid != null ? suggested_uuid : UUID.randomUUID().toString();
+        treatment.absolute = absolute;
         treatment.save();
         // GcmActivity.pushTreatmentAsync(Treatment);
         //  NSClientChat.pushTreatmentAsync(Treatment);
@@ -509,6 +516,7 @@ public class Treatments extends Model {
                 "ALTER TABLE Treatments ADD COLUMN insulin REAL;",
                 "ALTER TABLE Treatments ADD COLUMN insulinJSON TEXT;",
                 "ALTER TABLE Treatments ADD COLUMN carbs REAL;",
+                "ALTER TABLE Treatments ADD COLUMN absolute TEXT;",
                 "CREATE INDEX index_Treatments_timestamp on Treatments(timestamp);",
                 "CREATE UNIQUE INDEX index_Treatments_uuid on Treatments(uuid);"};
 
@@ -703,8 +711,7 @@ public class Treatments extends Model {
                 return false;
             }
             if ((mytreatment.eventType != null) && (mytreatment.eventType.equals("Temp Basal"))) {
-                // we don't yet parse or process these
-                Log.d(TAG, "Skipping Temp Basal msg");
+                // Templ basal entries are not rendered on chart
                 return false;
             }
             if (mytreatment.timestamp < 1) {
@@ -729,6 +736,12 @@ public class Treatments extends Model {
                 if ((dupe_treatment.insulin == 0) && (mytreatment.insulin > 0)) {
                     dupe_treatment.setInsulinJSON(mytreatment.insulinJSON);
                     dupe_treatment.insulin = mytreatment.insulin;
+                    dupe_treatment.save();
+                    Home.staticRefreshBGChartsOnIdle();
+                }
+
+                if ((dupe_treatment.absolute == 0) && (mytreatment.absolute > 0)) {
+                    dupe_treatment.absolute = mytreatment.absolute;
                     dupe_treatment.save();
                     Home.staticRefreshBGChartsOnIdle();
                 }
@@ -1353,6 +1366,7 @@ public class Treatments extends Model {
             jsonObject.put("uuid", uuid);
             jsonObject.put("insulin", insulin);
             jsonObject.put("insulinJSON", insulinJSON);
+            jsonObject.put("absolute", absolute);
             jsonObject.put("carbs", carbs);
             jsonObject.put("timestamp", timestamp);
             jsonObject.put("notes", notes);

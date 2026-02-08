@@ -52,6 +52,9 @@ public class NSClientChat {
                     if (thistreatment.insulinJSON != null) {
                         data.put("insulinInjections", thistreatment.insulinJSON);
                     }
+                    if(thistreatment.absolute > 0) {
+                        data.put("absolute",thistreatment.absolute);
+                    }
                     data.put("carbs", thistreatment.carbs);
                     if (thistreatment.notes != null) {
                         data.put("notes", thistreatment.notes);
