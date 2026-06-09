@@ -1415,6 +1415,8 @@
     <string name="summary_clfollow_download_finger_bgs">Download finger BGs from CareLink</string>
     <string name="title_clfollow_download_boluses">Boluses</string>
     <string name="summary_clfollow_download_boluses">Download boluses from CareLink</string>
+    <string name="title_clfollow_download_auto_basal">Auto Basal</string>
+    <string name="summary_clfollow_download_auto_basal">Download auto basal entries from CareLink</string>
     <string name="title_clfollow_download_meals">Meals</string>
     <string name="summary_clfollow_download_meals">Download meals from CareLink</string>
     <string name="title_clfollow_download_notifications">Notifications</string>

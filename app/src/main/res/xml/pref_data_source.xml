@@ -324,6 +324,11 @@
             android:title="@string/title_clfollow_download_boluses" />
         <CheckBoxPreference
             android:defaultValue="true"
+            android:key="clfollow_download_auto_basal"
+            android:summary="@string/summary_clfollow_download_auto_basal"
+            android:title="@string/title_clfollow_download_auto_basal" />
+        <CheckBoxPreference
+            android:defaultValue="true"
             android:key="clfollow_download_meals"
             android:summary="@string/summary_clfollow_download_meals"
             android:title="@string/title_clfollow_download_meals" />

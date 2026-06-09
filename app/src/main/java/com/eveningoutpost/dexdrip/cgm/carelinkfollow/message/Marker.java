@@ -77,6 +77,14 @@ public class Marker {
             return null;
     }
 
+    public Float getBolusAmount() {
+        if(data.dataValues != null && data.dataValues.bolusAmount != null) {
+            return data.dataValues.bolusAmount;
+        }
+        else
+            return null;
+    }
+
     public Double getCarbAmount(){
         if(amount != null)
             return amount;

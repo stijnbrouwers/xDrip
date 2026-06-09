@@ -1650,6 +1650,8 @@ public class BgGraphBuilder {
                     for (Treatments treatment : treatments) {
 
                         if (!treatment.hasContent()) continue;
+                        // Skip Temp Basal treatments from being displayed on graph
+                        if("Temp Basal".equals(treatment.eventType)) continue;
 
                         if (showSMB && treatment.likelySMB()) {
                             final Pair<Float, Float> yPositions = GraphTools.bestYPosition(bgReadings, treatment.timestamp, doMgdl, false, highMark, 10 + (100d * treatment.insulin));

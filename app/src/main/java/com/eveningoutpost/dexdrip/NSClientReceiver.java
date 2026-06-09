@@ -294,6 +294,9 @@ public class NSClientReceiver extends BroadcastReceiver {
             if (trt_map.containsKey("insulin")) {
                 jsonObject.put("insulin", trt_map.get("insulin"));
             }
+            if (trt_map.containsKey("absolute")) {
+                jsonObject.put("absolute", trt_map.get("absolute"));
+            }
             if (trt_map.containsKey("insulinJSON")) {
                 jsonObject.put("insulinInjections", trt_map.get("insulinJSON"));
             }

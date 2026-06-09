@@ -1,9 +1,12 @@
 package com.eveningoutpost.dexdrip.cgm.carelinkfollow;
 
 import com.eveningoutpost.dexdrip.Home;
+import com.eveningoutpost.dexdrip.insulin.Insulin;
+import com.eveningoutpost.dexdrip.insulin.InsulinManager;
 import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.BloodTest;
 import com.eveningoutpost.dexdrip.models.DateUtil;
+import com.eveningoutpost.dexdrip.models.InsulinInjection;
 import com.eveningoutpost.dexdrip.models.Sensor;
 import com.eveningoutpost.dexdrip.models.Treatments;
 import com.eveningoutpost.dexdrip.models.UserError;
@@ -18,6 +21,7 @@ import com.eveningoutpost.dexdrip.cgm.carelinkfollow.message.RecentData;
 import com.eveningoutpost.dexdrip.cgm.carelinkfollow.message.SensorGlucose;
 import com.eveningoutpost.dexdrip.cgm.carelinkfollow.message.TextMap;
 
+import java.lang.reflect.Array;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -172,8 +176,35 @@ public class CareLinkDataProcessor {
                                 BloodTest.create(marker.getDate().getTime(), marker.getBloodGlucose(), SOURCE_CARELINK_FOLLOW);
                             }
                         }
+                    } else if (marker.type.equals(Marker.MARKER_TYPE_AUTO_BASAL) && Pref.getBooleanDefaultFalse("clfollow_download_auto_basal")) {
+                        if (recentData.isNGP() || recentData.isCGM()) {
+                            Treatments t;
+                            double carbs = 0;
+                            double insulin = 0;
+                            double absolute = 0;
+                            Insulin basalProfile = InsulinManager.getBasalProfile();
 
-                        //INSULIN, MEAL => Treatment
+                            if (marker.getBolusAmount() != null) {
+                                absolute = marker.getBolusAmount();
+                            }
+                            //SKIP if insulin = 0
+                            if (absolute == 0) continue;
+
+                            ArrayList<InsulinInjection> insulinInjections = new ArrayList<InsulinInjection>();
+                            insulinInjections.add(new InsulinInjection(basalProfile,absolute,true));
+
+                            if (newTreatment(carbs, insulin, marker.getDate().getTime())) {
+                                t = Treatments.create(carbs, insulin, insulinInjections, marker.getDate().getTime(),null,absolute);
+                                if (t != null) {
+                                    t.enteredBy = SOURCE_CARELINK_FOLLOW;
+                                    t.eventType = "Temp Basal";
+                                    t.save();
+                                    if (Home.get_show_wear_treatments())
+                                        pushTreatmentSyncToWatch(t, true);
+                                    UserError.Log.d(TAG, "NEW TREATMENT: " + treatmentToString(t));
+                                }
+                            }
+                        }
                     } else if ((marker.type.equals(Marker.MARKER_TYPE_INSULIN) && Pref.getBooleanDefaultFalse("clfollow_download_boluses"))
                             || (marker.type.equals(Marker.MARKER_TYPE_MEAL) && Pref.getBooleanDefaultFalse("clfollow_download_meals"))) {
 

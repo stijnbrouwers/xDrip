@@ -785,6 +785,10 @@ public class NightscoutUploader {
         record.put("uuid", treatment.uuid);
         record.put("carbs", treatment.carbs);
         record.put("insulin", treatment.insulin);
+        record.put("absolute", treatment.absolute);
+        if(treatment.absolute > 0) {
+            record.put("duration",5);
+        }
         if (treatment.insulinJSON != null) {
             record.put("insulinInjections", treatment.insulinJSON);
         }
